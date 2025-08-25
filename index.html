@@ -12,25 +12,60 @@
       --ui-blur: saturate(1.1) blur(8px);
       --ui-pad: 10px;
       --accent: #00a2ff;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(0,0,0,.35);
     }
     html, body { height: 100%; margin: 0; background: #000; color: #fff; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    #app { position: fixed; inset: 0; overflow: hidden; }
+    #app { position: fixed; inset: 0; overflow: hidden; touch-action: manipulation; }
     #cam { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: none; }
     #overlay { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; touch-action: none; will-change: transform; pointer-events: auto; }
     #overlay.hidden { display:none; }
     #grid { position: absolute; inset: 0; pointer-events: none; }
-    /* Top quick bar with opacity slider */
-    #topbar { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top); display: flex; gap: 8px; padding: 10px calc(var(--ui-pad) + env(safe-area-inset-left)) 0; align-items: center; justify-content: space-between; }
-    #topControls { display:flex; gap:8px; align-items:center; backdrop-filter: var(--ui-blur); background: var(--ui-bg); padding: 6px 10px; border-radius: 12px; }
-    #status { font-size: 12px; opacity: 0.85; }
-    #quickOpacity { width: 140px; }
-    .pill { padding: 6px 10px; border-radius: 999px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.2); }
-    /* Bottom controls (scrollable in compact screens) */
-    #chrome { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); display: grid; gap: 10px; grid-template-columns: 1fr; backdrop-filter: var(--ui-blur); background: var(--ui-bg); max-height: 48vh; overflow: auto; }
-    #row1, #row2, #row3 { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-    .btn, label.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); color: #fff; text-decoration: none; font-weight: 600; }
+
+    /* TOP BAR: tiny status + quick opacity */
+    #topbar {
+      position: absolute; left: 0; right: 0; top: env(safe-area-inset-top);
+      display: flex; gap: 8px; padding: 8px calc(var(--ui-pad) + env(safe-area-inset-left)) 0;
+      align-items: center; justify-content: space-between;
+    }
+    #status { font-size: 12px; opacity: .9; }
+    #topControls { display:flex; gap:8px; align-items:center; backdrop-filter: var(--ui-blur); background: var(--ui-bg); padding: 6px 10px; border-radius: var(--radius); box-shadow: var(--shadow); }
+    #quickOpacity { width: 38vw; }
+
+    /* FLOATING ACTION BUTTON to toggle drawer */
+    #fab {
+      position: absolute;
+      right: calc(14px + env(safe-area-inset-right));
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      z-index: 50;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 14px; border-radius: 999px;
+      background: var(--accent); color: #fff; border: 1px solid #0077cc;
+      font-weight: 700; box-shadow: var(--shadow);
+    }
+    #fab:active { transform: translateY(1px); }
+
+    /* COLLAPSIBLE DRAWER */
+    #drawer {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 60;
+      transform: translateY(100%);
+      transition: transform .25s ease;
+      backdrop-filter: var(--ui-blur); background: var(--ui-bg);
+      border-top-left-radius: var(--radius); border-top-right-radius: var(--radius);
+      box-shadow: 0 -8px 24px rgba(0,0,0,.45);
+      max-height: 60vh; overflow: auto; padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+    }
+    #drawer.open { transform: translateY(0); }
+    #drawerHeader { display:flex; align-items:center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .btn, label.btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.06); color: #fff; text-decoration: none; font-weight: 600;
+    }
     .btn:active { transform: translateY(1px); }
     .btn.primary { background: var(--accent); border-color: #0077cc; }
+    #rows { display: grid; gap: 10px; }
+    .row { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
     input[type="range"] { width: 100%; }
     select, input[type="checkbox"] { accent-color: var(--accent); }
     #file { display:none; }
@@ -43,7 +78,7 @@
     <svg id="grid"></svg>
 
     <div id="topbar">
-      <div class="pill" id="status">Ready</div>
+      <div id="status">Ready</div>
       <div id="topControls">
         <span style="font-size:12px;">Opacity</span>
         <input id="quickOpacity" type="range" min="0" max="1" step="0.01" value="0.45" />
@@ -51,37 +86,50 @@
       </div>
     </div>
 
-    <div id="chrome">
-      <div id="row1">
-        <button class="btn primary" id="start">Start Camera</button>
-        <label class="btn" for="file">Import Image</label>
-        <input id="file" type="file" accept="image/*" />
-        <button class="btn" id="switchCam">Switch Camera</button>
-      </div>
+    <!-- Floating button to toggle controls -->
+    <button id="fab">Controls ▴</button>
 
-      <div id="row2">
-        <div class="btn" style="gap:12px;">
-          <span>Opacity</span>
-          <input id="opacity" type="range" min="0" max="1" step="0.01" value="0.45" />
-        </div>
-        <div class="btn" style="gap:12px;">
-          <span>Blend</span>
-          <select id="blend">
-            <option value="normal">Normal</option>
-            <option value="multiply">Multiply</option>
-            <option value="screen">Screen</option>
-          </select>
-        </div>
-        <div class="btn" style="gap:12px;">
-          <label><input id="gridToggle" type="checkbox"> Grid</label>
-          <label><input id="lock" type="checkbox"> Lock</label>
-          <label><input id="mirror" type="checkbox"> Mirror</label>
+    <!-- Collapsible control drawer -->
+    <div id="drawer" aria-hidden="true">
+      <div id="drawerHeader">
+        <strong>Controls</strong>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="collapseBtn">Close ▾</button>
         </div>
       </div>
 
-      <div id="row3">
-        <button class="btn" id="reset">Reset Transform</button>
-        <button class="btn" id="clear">Clear Image</button>
+      <div id="rows">
+        <div class="row" id="row1">
+          <button class="btn primary" id="start">Start Camera</button>
+          <label class="btn" for="file">Import Image</label>
+          <input id="file" type="file" accept="image/*" />
+          <button class="btn" id="switchCam">Switch Camera</button>
+        </div>
+
+        <div class="row" id="row2">
+          <div class="btn" style="gap:12px;">
+            <span>Opacity</span>
+            <input id="opacity" type="range" min="0" max="1" step="0.01" value="0.45" />
+          </div>
+          <div class="btn" style="gap:12px;">
+            <span>Blend</span>
+            <select id="blend">
+              <option value="normal">Normal</option>
+              <option value="multiply">Multiply</option>
+              <option value="screen">Screen</option>
+            </select>
+          </div>
+          <div class="btn" style="gap:12px;">
+            <label><input id="gridToggle" type="checkbox"> Grid</label>
+            <label><input id="lock" type="checkbox"> Lock</label>
+            <label><input id="mirror" type="checkbox"> Mirror</label>
+          </div>
+        </div>
+
+        <div class="row" id="row3">
+          <button class="btn" id="reset">Reset Transform</button>
+          <button class="btn" id="clear">Clear Image</button>
+        </div>
       </div>
     </div>
   </div>
@@ -89,13 +137,16 @@
 <script>
 (function(){
   const $ = (sel)=>document.querySelector(sel);
+
   const cam = $('#cam');
   const overlay = $('#overlay');
   const grid = $('#grid');
+
   const status = $('#status');
   const startBtn = $('#start');
   const switchBtn = $('#switchCam');
   const fileInput = $('#file');
+
   const quickOpacity = $('#quickOpacity');
   const opacity = $('#opacity');
   const blend = $('#blend');
@@ -105,25 +156,39 @@
   const resetBtn = $('#reset');
   const clearBtn = $('#clear');
 
+  const drawer = $('#drawer');
+  const fab = $('#fab');
+  const collapseBtn = $('#collapseBtn');
+
   let stream;
   let wakeLock;
   let currentDeviceId = null;
   let deviceList = [];
 
-  function stopStream(){
-    if(stream){
-      stream.getTracks().forEach(t=>t.stop());
-      stream = null;
+  // Drawer behavior
+  function openDrawer(){ drawer.classList.add('open'); drawer.setAttribute('aria-hidden','false'); fab.textContent = 'Controls ▾'; }
+  function closeDrawer(){ drawer.classList.remove('open'); drawer.setAttribute('aria-hidden','true'); fab.textContent = 'Controls ▴'; }
+  fab.addEventListener('click', ()=> drawer.classList.contains('open') ? closeDrawer() : openDrawer());
+  collapseBtn.addEventListener('click', closeDrawer);
+  // Double tap anywhere to toggle drawer (handy while drawing)
+  let lastTap = 0, tapCount = 0;
+  document.addEventListener('touchend', (e)=>{
+    const now = Date.now();
+    if(now - lastTap < 350){ tapCount++; } else { tapCount = 1; }
+    lastTap = now;
+    if(tapCount === 2 && e.touches.length === 0){
+      if(drawer.classList.contains('open')) closeDrawer(); else openDrawer();
+      tapCount = 0;
     }
+  });
+
+  function stopStream(){
+    if(stream){ stream.getTracks().forEach(t=>t.stop()); stream = null; }
   }
 
   async function getDevices(){
-    try {
-      const devices = await navigator.mediaDevices.enumerateDevices();
-      return devices.filter(d => d.kind === 'videoinput');
-    } catch(e){
-      return [];
-    }
+    try { const devices = await navigator.mediaDevices.enumerateDevices();
+      return devices.filter(d => d.kind === 'videoinput'); } catch(e){ return []; }
   }
 
   async function startWithConstraints(constraints){
@@ -136,7 +201,7 @@
       const settings = videoTrack.getSettings?.() || {};
       currentDeviceId = settings.deviceId || null;
       status.textContent = 'Camera on';
-      startBtn.disabled = true;
+      startBtn && (startBtn.disabled = true);
       try{ if('wakeLock' in navigator){ wakeLock = await navigator.wakeLock.request('screen'); } }catch(e){}
       deviceList = await getDevices();
     }catch(err){
@@ -147,51 +212,31 @@
   }
 
   async function startRearCamera(){
-    // Try exact rear camera
-    try {
-      await startWithConstraints({ facingMode: { exact: 'environment' } });
-      return;
-    } catch(e) {}
-    // Fallback: ideal rear
-    try {
-      await startWithConstraints({ facingMode: { ideal: 'environment' } });
-      return;
-    } catch(e) {}
-    // Fallback: pick a device that looks like back camera
+    try { await startWithConstraints({ facingMode: { exact: 'environment' } }); return; } catch(e){}
+    try { await startWithConstraints({ facingMode: { ideal: 'environment' } }); return; } catch(e){}
     try {
       const devices = await getDevices();
       const rear = devices.find(d => /back|rear|environment/i.test(d.label));
-      if(rear){
-        await startWithConstraints({ deviceId: { exact: rear.deviceId } });
-        return;
-      }
-    } catch(e) {}
-    // Last resort: default camera
+      if(rear){ await startWithConstraints({ deviceId: { exact: rear.deviceId } }); return; }
+    } catch(e){}
     await startWithConstraints(true);
   }
 
-  startBtn.addEventListener('click', startRearCamera);
+  startBtn && startBtn.addEventListener('click', startRearCamera);
 
-  // Switch camera (cycles through available video inputs)
-  switchBtn.addEventListener('click', async ()=>{
+  switchBtn && switchBtn.addEventListener('click', async ()=>{
     deviceList = await getDevices();
-    if(deviceList.length < 2){
-      alert('Only one camera detected.');
-      return;
-    }
-    // find index of current; move to next
+    if(deviceList.length < 2){ alert('Only one camera detected.'); return; }
     const idx = deviceList.findIndex(d => d.deviceId === currentDeviceId);
     const next = deviceList[(idx + 1) % deviceList.length];
     await startWithConstraints({ deviceId: { exact: next.deviceId } });
   });
 
   // Mirror toggle (off by default)
-  mirrorToggle.addEventListener('change', ()=>{
-    cam.style.transform = mirrorToggle.checked ? 'scaleX(-1)' : 'none';
-  });
+  mirrorToggle && mirrorToggle.addEventListener('change', ()=>{ cam.style.transform = mirrorToggle.checked ? 'scaleX(-1)' : 'none'; });
 
   // File import
-  fileInput.addEventListener('change', (e)=>{
+  fileInput && fileInput.addEventListener('change', (e)=>{
     const f = e.target.files?.[0];
     if(!f) return;
     const url = URL.createObjectURL(f);
@@ -201,18 +246,18 @@
     applyTransform();
   });
 
-  // UI wiring (both sliders control same opacity)
+  // Shared opacity controls
   function setOpacity(val){
     overlay.style.opacity = val;
-    quickOpacity.value = val;
-    opacity.value = val;
+    if(quickOpacity) quickOpacity.value = val;
+    if(opacity) opacity.value = val;
   }
-  quickOpacity.addEventListener('input', ()=> setOpacity(quickOpacity.value));
-  opacity.addEventListener('input', ()=> setOpacity(opacity.value));
+  quickOpacity && quickOpacity.addEventListener('input', ()=> setOpacity(quickOpacity.value));
+  opacity && opacity.addEventListener('input', ()=> setOpacity(opacity.value));
 
-  blend.addEventListener('change', ()=> overlay.style.mixBlendMode = blend.value);
-  clearBtn.addEventListener('click', ()=>{ overlay.src = ''; overlay.classList.add('hidden'); });
-  resetBtn.addEventListener('click', ()=>{ base = { tx:0, ty:0, scale:1, rot:0 }; applyTransform(); });
+  blend && blend.addEventListener('change', ()=> overlay.style.mixBlendMode = blend.value);
+  clearBtn && clearBtn.addEventListener('click', ()=>{ overlay.src = ''; overlay.classList.add('hidden'); });
+  resetBtn && resetBtn.addEventListener('click', ()=>{ base = { tx:0, ty:0, scale:1, rot:0 }; applyTransform(); });
 
   // Grid drawing
   function drawGrid(on){
@@ -234,10 +279,10 @@
     grid.appendChild(g);
   }
   drawGrid(false);
-  gridToggle.addEventListener('change', ()=> drawGrid(gridToggle.checked));
+  gridToggle && gridToggle.addEventListener('change', ()=> drawGrid(gridToggle.checked));
   window.addEventListener('resize', ()=> drawGrid(gridToggle.checked));
 
-  // Gesture handling (Pointer Events)
+  // Gesture handling for overlay
   let base = { tx:0, ty:0, scale:1, rot:0 };
   let gesture = null;
   const pts = new Map();
@@ -262,7 +307,7 @@
   }
 
   function onPointerDown(e){
-    if(lockToggle.checked) return;
+    if(lockToggle && lockToggle.checked) return;
     overlay.setPointerCapture(e.pointerId);
     pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
     if(pts.size===1){
@@ -307,14 +352,11 @@
   overlay.addEventListener('pointercancel', onPointerUp);
   overlay.addEventListener('pointerleave', onPointerUp);
 
-  // Initial wiring
-  overlay.addEventListener('load', ()=>{ status.textContent = 'Image ready — pinch/rotate/drag to position'; });
-  blend.dispatchEvent(new Event('change'));
+  // Initial setup
+  blend && blend.dispatchEvent(new Event('change'));
   setOpacity(0.45);
 
-  $('#a2hs').addEventListener('click', ()=>{
-    alert('Install: Safari Share → Add to Home Screen.');
-  });
+  $('#a2hs').addEventListener('click', ()=>{ alert('Install: Safari Share → Add to Home Screen.'); });
 })();
 </script>
 </body>
